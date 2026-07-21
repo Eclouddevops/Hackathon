@@ -1,0 +1,64 @@
+###############################################################################
+# ECS SRE Assistant - Docker Compose for Local Development
+###############################################################################
+
+version: "3.9"
+
+services:
+  sre-assistant:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: runtime
+    container_name: ecs-sre-assistant
+    ports:
+      - "8080:8080"
+    environment:
+      - AWS_REGION=${AWS_REGION:-us-east-1}
+      - AWS_ACCESS_KEY_ID=${AWS_ACCESS_KEY_ID:-}
+      - AWS_SECRET_ACCESS_KEY=${AWS_SECRET_ACCESS_KEY:-}
+      - AWS_SESSION_TOKEN=${AWS_SESSION_TOKEN:-}
+      - AWS_PROFILE=${AWS_PROFILE:-}
+      - ECS_CLUSTER=${ECS_CLUSTER:-}
+      - LOG_LEVEL=${LOG_LEVEL:-INFO}
+      - MAX_LOG_HOURS=${MAX_LOG_HOURS:-24}
+    volumes:
+      # Mount AWS credentials for local development
+      - ${HOME}/.aws:/app/.aws:ro
+      # Mount source for hot-reload during development
+      - ./app:/app/app:ro
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    deploy:
+      resources:
+        limits:
+          cpus: "0.5"
+          memory: 512M
+        reservations:
+          cpus: "0.25"
+          memory: 256M
+
+  # LocalStack for testing AWS API calls locally
+  localstack:
+    image: localstack/localstack:latest
+    container_name: ecs-sre-localstack
+    ports:
+      - "4566:4566"
+    environment:
+      - SERVICES=ecs,logs,cloudwatch,ec2,events,ecr
+      - DEFAULT_REGION=${AWS_REGION:-us-east-1}
+      - DOCKER_HOST=unix:///var/run/docker.sock
+    volumes:
+      - localstack_data:/var/lib/localstack
+      - /var/run/docker.sock:/var/run/docker.sock
+    profiles:
+      - testing
+
+volumes:
+  localstack_data:
+    driver: local

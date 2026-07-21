@@ -1,0 +1,38 @@
+# ECS SRE Assistant - Terraform Variables
+# Copy this file to terraform.tfvars and customize for your environment
+
+aws_region   = "us-east-1"
+environment  = "dev"
+project_name = "ecs-sre-assistant"
+
+# VPC Configuration
+vpc_cidr             = "10.0.0.0/16"
+public_subnet_cidrs  = ["10.0.1.0/24", "10.0.2.0/24"]
+private_subnet_cidrs = ["10.0.10.0/24", "10.0.11.0/24"]
+
+# ECS Configuration
+ecs_task_cpu     = 512
+ecs_task_memory  = 1024
+ecs_desired_count = 2
+ecs_min_count    = 1
+ecs_max_count    = 5
+container_port   = 8080
+
+# Container image (leave empty to use ECR)
+container_image = ""
+
+# ALB Configuration
+health_check_path          = "/health"
+health_check_grace_period  = 60
+
+# CloudWatch Configuration
+log_retention_days       = 30
+alarm_evaluation_periods = 3
+cpu_alarm_threshold      = 80
+memory_alarm_threshold   = 80
+
+# Additional Tags
+additional_tags = {
+  Owner   = "sre-team"
+  Purpose = "hackathon"
+}
